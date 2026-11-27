@@ -1,0 +1,186 @@
+<div class="projects-page">
+    <div class="page-header">
+        <div>
+            <h1>Projects</h1>
+            <p>Manage and track your projects</p>
+        </div>
+
+        <div class="header-actions">
+            <button type="button" class="secondary-button" (click)="loadprojects()" [disabled]="loading">Refresh</button>
+        @if(canManageProjects){
+            <button type="button" class="primary-button" (click)="opencreateform()">+ New Project</button>
+        }</div>
+    </div>
+
+    @if(errorMessage){
+        <div class="message error-message" role="alert">{{errorMessage}}</div>
+    }
+
+    @if(successMessage){
+        <div class="message success-message" role="status">{{successMessage}}</div>
+    }
+
+    @if(showForm){
+        <section class="project-form">
+            <h2>{{editingProjectid===null ? 'Create Project' :'Edit Project'}}</h2>
+
+            <form (ngSubmit)="saveproject()" #projectForm="ngForm">
+                <div class="form-group">
+                    <label for="projectName">Project Name</label>
+                    <input id="projectName" name="projectName" [(ngModel)]="formData.projectName" required maxlength="100"/>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description" [(ngModel)]="formData.description" rows="3"></textarea>
+                </div>
+
+                <div class="date-fields">
+                    <div class="form-group">
+                        <label for="startDate">Start Date</label>
+                        <input id="startDate" name="startDate" type="date" [(ngModel)]="formData.startDate" required/>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="endDate">End Date</label>
+                        <input id="endDate" name="endDate" type="date" [(ngModel)]="formData.endDate" required/>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="status">Status</label>
+                    <select id="status" name="status" [(ngModel)]="formData.status" required>
+                        <option value="Pending">Pending</option>
+                        <option value="InProgress">InProgress</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="primary-button" [disabled]="saving || projectForm.invalid">
+                        {{saving ? 'Saving...' : editingProjectid===null ? 'CreateProject' : 'savechanges'}}
+                    </button>
+
+                    <button type="button" class="secondary-button" (click)="cancelform()" [disabled]="saving">Cancel</button>
+                </div>
+            </form>
+        </section>
+    }
+
+    
+    <section class="projects-content">
+        @if(loading){
+            <p class="empty-message">Loading Projects...</p>
+        }
+        @else if (projects.length===0) {
+            <p class="empty-message">No projects Found</p>
+        }
+        @else {
+            <div class="project-grid">
+                @for (project of projects; track project.projectId) {
+                    <article class="project-card">
+                        <div class="card-heading">
+                            <h2>{{project.projectName}}</h2>
+
+                            <span class="status" [class.pending]="project.status==='Pending'"
+                            [class.in-progress]="project.status==='InProgress'"
+                            [class.Completed]="project.status==='Completed'">
+                            {{project.status==='InProgress' ? 'In Progress' : project.status}}</span>
+                        </div>
+
+                        <p class="description">{{project.description}}</p>
+
+                        <div class="project-dates">
+                            <div>
+                                <span>Start Date</span>
+                                <strong>{{project.startDate | date:'mediumDate'}}</strong> <!-- used pipe to format the date -->
+                            </div>
+
+                            <div>
+                                <span>End Date</span>
+                                <strong>{{project.endDate | date:'mediumDate'}}</strong>
+                            </div>
+                        </div>
+
+
+                        @if(canManageProjects || candeleteproject){
+                            <div class="card-actions">
+                                @if(canManageProjects){
+                                    <button type="button" class="secondary-button" (click)="editproject(project)">Edit</button>
+                                }
+
+                                @if(candeleteproject){
+                                    <button type="button" class="delete-button" (click)="deleteproject(project)">Delete</button>
+                                }
+                                <button type="button" class="btn-secondary" (click)="openMembers(project)">Manage Members</button>
+                            </div>
+                        }
+
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    @if(selectedprojectformembers){
+        <section class="members-panel">
+            <div class="members-header">
+                <h2>Manage Project Members</h2>
+                <button type="button" class="btn-secondary" (click)="closeMembers()">Close</button>
+            </div>
+
+            <h3>{{selectedprojectformembers.projectName}}</h3>
+
+            @if(membererrormessage){
+                <p class="error-message">{{membererrormessage}}</p>
+            }
+
+            @if(membersuccessmessage){
+                <p class="success-message">{{membersuccessmessage}}</p>
+            }
+
+            @if(membersLoading){
+                <p>Loading members...</p>
+            }@else {
+                @if(canManageProjects){
+                    <div class="add-member-form">
+                        <label for="memberSelect">Select a team member</label>
+
+                        <select id="memberSelect" name="memberSelect" [(ngModel)]="selectuserid">
+                            <option [ngValue]="null">--select a user--</option>
+
+                            @for(user of getavailableusers();track user.userId){
+                                <option [ngValue]="user.userId">{{user.name}}  {{user.email}}</option>
+                            }
+                        </select>
+
+                        <button type="button" class="btn-primary" (click)="addselectedmember()" [disabled]="selectuserid==null">Add Member</button>
+                    </div>
+                }
+
+                <h3>Assigned Members</h3>
+                @if(projectmembers.length===0){
+                    <p>No members are assigned to this project</p>
+                }@else {
+                    <div class="members-list">
+                        @for(member of projectmembers;track member.userId){
+                            <div class="member-item">
+                                <div>
+                                    <strong>
+                                        {{'#' + member.userId  }} {{member.name}}
+                                    </strong>
+                                    
+                                    @if(member.user){
+                                    @if(member.user.email){
+                                        <p>{{member.user.email}}</p>
+                                    }
+                                }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+        </section>
+    }
+</div>

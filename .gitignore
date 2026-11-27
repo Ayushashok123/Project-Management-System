@@ -1,0 +1,21 @@
+
+# Visual Studio
+.vs/
+**/.vs/
+*.user
+*.suo
+
+# .NET build output
+**/bin/
+**/obj/
+
+# Angular
+**/node_modules/
+**/.angular/
+**/dist/
+
+# Test output
+**/TestResults/
+
+# User secrets
+secrets.json

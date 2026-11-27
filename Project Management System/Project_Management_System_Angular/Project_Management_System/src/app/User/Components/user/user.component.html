@@ -1,0 +1,79 @@
+<div class="users-page">
+    <div class="page-header">
+        <div>
+            <h1>Users</h1>
+            <p>View Registered users and Manage their roles</p>
+        </div>
+            <button type="button" class="refresh-button" (click)="loadUsers()" [disabled]="loading">
+                {{loading ? 'Loading...' :'Refresh'}}
+            </button>
+    </div>
+    
+
+        @if(errorMessage){
+            <div class="message error-message" role="alert">
+                {{errorMessage}}
+            </div>
+        }
+
+        @if(successMessage){
+            <div class="message success-message" role="status">
+                {{successMessage}}
+            </div>
+        }
+
+        <div class="table-container">
+            @if(loading){
+                <p class="loading-message">Loading users...</p>
+            }
+            @else if (users.length==0) {
+                <p class="empty-message">No users found</p>
+            }
+            @else {
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @for(user of users;track user.userId){
+                            <tr>
+                                <td>{{user.userId}}</td>
+                                <td>{{user.name}}</td>
+                                <td>{{user.email}}</td>
+                                <td>@if(user.role==='Admin'){
+                                    <span class="admin-role">Admin - Protected</span>
+                                }@else{
+                                     <select [value]="selectedRoles[user.userId]" (change)="onRoleChange(user.userId,
+                                        $any($event.target).value)" [disabled]="savingUserId === user.userId" [attr.aria-label]="'Role for ' + user.name">
+                                        
+                                        <option value="TeamMember">TeamMember</option>
+                                        <option value="ProjectManager">ProjectManager</option>
+                                    </select>
+                                }
+
+                                </td>
+
+                                <td>
+                                    @if(user.role!=='Admin'){
+                                         <button type="button" class="save-button" (click)="saveRole(user)" 
+                                         [disabled]="savingUserId === user.userId || selectedRoles[user.userId] === user.role">
+                                        {{savingUserId === user.userId  ? 'Saving...' : 'Save'}}
+                                         </button>
+                                    } @else {
+                                 <span class="protected-text"> Not editable</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+</div>

@@ -1,0 +1,35 @@
+<div class="app-container">
+    <header class="topbar">
+        <div class="logo">Project Management System</div>
+        <div class="user-section">
+            <span>Role: <strong>{{role}}</strong></span>
+            <button type="button" (click)="logout()">Logout</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <aside class="sidebar">
+            <nav>
+                <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
+            
+                @if(role=='Admin'){
+                <a routerLink="/users" routerLinkActive="active">Users</a>
+                }
+
+                @if(role=='Admin' || role=='ProjectManager'){
+                    <a routerLink="/projects" routerLinkActive="active">Projects</a>
+                }
+
+                @if(role=='Admin' || role=='ProjectManager' || role=='TeamMember'){
+                    <a routerLink="/tasks" routerLinkActive="active">Tasks</a>
+                }   
+            </nav>
+
+            
+        </aside>
+
+        <main class="content">
+            <router-outlet></router-outlet>
+        </main>
+    </div>
+</div>

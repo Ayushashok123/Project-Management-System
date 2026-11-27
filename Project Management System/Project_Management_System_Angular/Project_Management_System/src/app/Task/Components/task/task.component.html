@@ -1,0 +1,218 @@
+
+<div class="tasks-page">
+  <div class="page-header">
+    <div>
+      <h1>Tasks</h1>
+      <p>View and manage project tasks.</p>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn-secondary" (click)="loadTasks()">Refresh</button>
+
+      @if (CancreateTask) {
+        <button type="button" class="btn-primary" (click)="openCreateForm()">+ Create Task</button>
+      }
+    </div>
+
+    <div class="task-filter">
+    <label for="projectFilter">Filter by project:</label>
+
+    <select id="projectFilter" name="projectFilter" [(ngModel)]="selectedProjectId" (ngModelChange)="filterByProject()">
+    <option [ngValue]="null">All Projects</option>
+
+    @for (project of projects; track project.projectId) {
+      <option [ngValue]="project.projectId">
+        {{ project.projectName }}
+      </option>
+      }
+    </select>
+
+    @if (selectedProjectId !== null) {
+    <button type="button" class="btn-secondary" (click)="resetprojectfilter()">Clear Filter</button>
+    }
+    </div>
+  </div>
+
+  @if (errorMessage) {
+    <p class="error-message">{{ errorMessage }}</p>
+  }
+
+  @if (successMessage) {
+    <p class="success-message">{{ successMessage }}</p>
+  }
+
+  @if (showform) {
+    <section class="task-form-card">
+ <h2>{{ editingtaskid !== null ? 'Edit Task' : 'Create Task' }}</h2>
+
+      <form #taskForm="ngForm" (ngSubmit)="saveTask()">
+        <div class="form-group">
+          <label for="projectId">Project *</label>
+
+          <select id="projectId" name="projectId" [(ngModel)]="formData.projectId" (ngModelChange)="onprojectchange()" [disabled]="editingtaskid!==null">
+            <option [ngValue]="0">-- Select Project --</option>
+
+            @for (project of projects; track project.projectId) {
+              <option [ngValue]="project.projectId">
+                {{ project.projectName }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="assignedTo">Assign To *</label>
+
+          <select id="assignedTo" name="assignedTo" [(ngModel)]="formData.assignedTo" required>
+            <option [ngValue]="0">-- Select Team Member --</option>
+
+            @for (member of projectMembers; track member.userId) {
+              <option [ngValue]="member.userId">
+                {{ member.name || member.user?.name || ('User #' + member.userId) }}
+              </option>
+            }
+          </select>
+
+          @if (formData.projectId && projectMembers.length === 0) {
+            <small>
+              No members are assigned to this project yet.
+            </small>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="title">Task Title *</label>
+          <input id="title" name="title" type="text" [(ngModel)]="formData.title" maxlength="150" required/>
+        </div>
+
+        <div class="form-group">
+          <label for="description">Description</label>
+          <textarea id="description" name="description" rows="3" [(ngModel)]="formData.description"></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="priority">Priority</label>
+
+            <select id="priority" name="priority" [(ngModel)]="formData.priority">
+              @for (priority of priorities; track priority) {
+                <option [ngValue]="priority">
+                  {{ priority }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="status">Status</label>
+
+            <select id="status" name="status" [(ngModel)]="formData.status">
+              @for (status of status; track status) {
+                <option [ngValue]="status">
+                  {{ status === 'InProgress' ? 'In Progress' : status }}
+                </option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="dueDate">Due Date *</label>
+          <input id="dueDate" name="dueDate" type="date" [(ngModel)]="formData.dueDate" required/>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" [disabled]="saving || !taskForm.valid">
+            {{ saving ? 'Saving...' : (editingtaskid!==null? 'Upadte Task' : 'Create Task') }}
+          </button>
+
+          <button type="button" class="btn-secondary" (click)="cancelform()">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="task-list-section">
+    @if (loading) {
+      <p>Loading tasks...</p>
+    } @else if (tasks.length === 0) {
+      <div class="empty-state">
+        <h3>No tasks yet</h3>
+        <p>Create a task to get started.</p>
+      </div>
+    } @else {
+      <div class="task-grid">
+        @for (task of tasks; track task.taskId) {
+          <article class="task-card">
+            <div class="task-card-header">
+              <h3>{{ task.title }}</h3>
+
+              <span
+                class="status-badge"
+                [ngClass]="{
+                  'status-pending': task.status === 'Pending',
+                  'status-progress': task.status === 'InProgress',
+                  'status-completed': task.status === 'Completed'
+                }"
+              >
+                {{ task.status === 'InProgress' ? 'In Progress' : task.status }}
+              </span>
+            </div>
+            @if (isteammember) {
+                       <div class="task-status-update">
+                    <label [for]="'status-' + task.taskId">Update Status: </label>
+
+        <select [id]="'status-' + task.taskId" [ngModel]="task.status" (ngModelChange)="updatetaskstatus(task, $event)"
+           [name]="'status-' + task.taskId">
+          @for (status of status; track status) {
+            <option [ngValue]="status">{{ status }} </option>
+            }
+          </select>
+           </div>
+              }
+
+            <p class="task-description">
+              {{ task.description || 'No description provided.' }}
+            </p>
+
+            <div class="task-details">
+              <p>
+                <strong>Project:</strong>
+                {{ getprojectname(task.projectId) }}
+              </p>
+
+              <p>
+                <strong>Assigned to:</strong>
+                {{ task.assignedUserName }}
+              </p>
+
+              <p>
+                <strong>Priority:</strong>
+                <span [ngClass]="{
+                    'priority-low': task.priority === 'Low',
+                    'priority-medium': task.priority === 'Medium',
+                    'priority-high': task.priority === 'High'
+                  }">
+                  {{ task.priority }}
+                </span>
+              </p>
+
+              <p>
+                <strong>Due date:</strong>
+                {{ task.dueDate | date:'mediumDate' }}
+              </p>
+            </div>
+            @if(CancreateTask){
+              <div class="task-actions"><button type="button" class="btn-secondary" (click)="editTask(task)">Edit</button>
+              <button type="button" class="btn-danger" (click)="deleteTask(task)">Delete</button>
+              </div>
+            }
+
+          </article>
+        }
+      </div>
+    }
+  </section>
+</div>

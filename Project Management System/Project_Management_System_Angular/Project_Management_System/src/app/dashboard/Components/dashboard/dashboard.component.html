@@ -1,0 +1,72 @@
+
+<div class="dashboard">
+
+  <div class="dashboard-header">
+    <div>
+      <h1>Dashboard</h1>
+      <p>Welcome to the Project Management System.</p>
+      <p>
+        Your role:
+        <strong>{{ getUserRole() }}</strong>
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="refresh-button"
+      (click)="loadsummary()"
+      [disabled]="loading"
+    >
+      {{ loading ? 'Loading...' : 'Refresh' }}
+    </button>
+  </div>
+
+  @if (loading) {
+    <p class="info-message">Loading dashboard statistics...</p>
+  }
+
+  @if (errormessage) {
+    <p class="error-message">{{ errormessage }}</p>
+  }
+
+  @if (summary; as data) {
+    <h2>Project Overview</h2>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <p>Total Projects</p>
+        <h2>{{ data.totalProjects }}</h2>
+      </div>
+
+      <div class="stat-card active-card">
+        <p>Active Projects</p>
+        <h2>{{ data.activeProjects }}</h2>
+      </div>
+
+      <div class="stat-card completed-card">
+        <p>Completed Projects</p>
+        <h2>{{ data.completedProjects }}</h2>
+      </div>
+    </div>
+
+    <h2 class="section-heading">Task Overview</h2>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <p>Total Tasks</p>
+        <h2>{{ data.totalTasks }}</h2>
+      </div>
+
+      <div class="stat-card pending-card">
+        <p>Pending Tasks</p>
+        <h2>{{ data.pendingTasks }}</h2>
+      </div>
+
+      <div class="stat-card completed-card">
+        <p>Completed Tasks</p>
+        <h2>{{ data.completedTasks }}</h2>
+      </div>
+    </div>
+  }
+
+</div>
